@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>해나님 작업실·창고 107선</title>
+<title>해나님 작업실·창고 121선 (5조건 재검색판)</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
 :root {
@@ -404,8 +404,8 @@ body {
 <body>
 <div class="wrap">
   <div class="hero">
-    <div class="hero-num">107<span class="hero-unit">건 실제 매물</span></div>
-    <div class="hero-sub">서울·경기 작업실·창고 후보 · 금액대별 필터 · 매물별 원문 링크 &amp; 전체 지도</div>
+    <div class="hero-num">121<span class="hero-unit">건 실제 매물</span></div>
+    <div class="hero-sub">서울·경기 작업실·창고 후보 · <b>5조건(월세 40만↓·전용 15평↑·주차 가능·1층 또는 엘리베이터·서울·경기) 부합 15건</b> · 출처별 필터(당근·네이버부동산·중개사이트·작가커뮤니티) · 전체 지도</div>
   </div>
 
   <div class="tabs">
@@ -427,21 +427,22 @@ body {
 
     <div class="filter-label">유형</div>
     <div class="chips" id="catChips">
-      <button class="chip active" data-cat="전체">전체 107</button>
-      <button class="chip" data-cat="지식산업센터">지산 29</button>
-      <button class="chip" data-cat="사무실">사무실 42</button>
-      <button class="chip" data-cat="창고">일반창고 21</button>
+      <button class="chip active" data-cat="전체">전체 121</button>
+      <button class="chip" data-cat="지식산업센터">지산 32</button>
+      <button class="chip" data-cat="사무실">사무실 45</button>
+      <button class="chip" data-cat="창고">일반창고 23</button>
+      <button class="chip" data-cat="작업실">작업실 6</button>
       <button class="chip" data-cat="창고대여서비스">창고대여 15</button>
     </div>
 
     <div class="filter-label">월세 금액대</div>
     <div class="chips" id="priceChips">
       <button class="chip active" data-price="">금액 전체</button>
-      <button class="chip" data-price="le30">30만 이하 (21)</button>
-      <button class="chip" data-price="31_40">31~40만 (45)</button>
-      <button class="chip" data-price="41_50">41~50만 (29)</button>
-      <button class="chip" data-price="51_70">51~70만 (9)</button>
-      <button class="chip" data-price="gt70">71만+ (2)</button>
+      <button class="chip" data-price="le30">30만 이하 (24)</button>
+      <button class="chip" data-price="31_40">31~40만 (52)</button>
+      <button class="chip" data-price="41_50">41~50만 (28)</button>
+      <button class="chip" data-price="51_70">51~70만 (10)</button>
+      <button class="chip" data-price="gt70">71만+ (5)</button>
     </div>
     <div class="price-range-row">
       <span>직접 범위:</span>
@@ -452,17 +453,27 @@ body {
       <button class="reset-btn" type="button" onclick="resetFilters()">필터 초기화</button>
     </div>
 
-    <div class="filter-label">조건</div>
+    <div class="filter-label">조건 (엄격 5조건)</div>
     <div class="chips" id="subChips">
-      <button class="chip" data-sub="fit">조건부합(≤40만·10~21평)</button>
+      <button class="chip" data-sub="fit5">5조건 부합 (15)</button>
       <button class="chip" data-sub="seoul">서울만</button>
       <button class="chip" data-sub="gyeonggi">경기만</button>
       <button class="chip" data-sub="drive">드라이브인·1층·화물EV</button>
     </div>
+
+    <div class="filter-label">출처</div>
+    <div class="chips" id="srcChips">
+      <button class="chip active" data-src="">출처 전체 121</button>
+      <button class="chip" data-src="당근마켓">당근마켓 35</button>
+      <button class="chip" data-src="네이버부동산">네이버부동산 4</button>
+      <button class="chip" data-src="중개사이트">중개사이트 62</button>
+      <button class="chip" data-src="작가커뮤니티">작가커뮤니티 6</button>
+      <button class="chip" data-src="창고대여서비스">창고대여 14</button>
+    </div>
   </div>
 
   <div class="result-bar">
-    <span id="countLabel">107개 표시 중</span>
+    <span id="countLabel">121개 표시 중</span>
     <span id="favLabel">찜 0개</span>
   </div>
 
@@ -489,7 +500,7 @@ body {
         <svg id="mapSvg" class="map-svg hidden" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet"></svg>
       </div>
       <div style="font-size:12px; color:var(--quiet);">
-        핀을 누르면 아래에 매물 상세·사진·원문 링크·지도가 바로 열려요. (현재 필터 기준 <b id="mapPinCnt">107</b>개 표시)
+        핀을 누르면 아래에 매물 상세·사진·원문 링크·지도가 바로 열려요. (현재 필터 기준 <b id="mapPinCnt">121</b>개 표시)
       </div>
     </div>
     <div id="mapDetail"></div>
@@ -506,6 +517,7 @@ let pricePreset = '';
 let minRentVal = '';
 let maxRentVal = '';
 let sub = '';
+let srcFilter = '';
 let q = '';
 let sort = 'rec';
 let openId = null;
@@ -529,17 +541,20 @@ function isDriveFriendly(x) {
 }
 
 function isFit(x) {
-  return x.monthly_manwon != null && x.monthly_manwon <= 40 && x.area_pyeong >= 10 && x.area_pyeong <= 21 && x.category !== '창고대여서비스';
+  return !!x.fit5;
 }
+
+function isFit5(x) { return !!x.fit5; }
 
 function scoreRec(x) {
   let s = 0;
-  if (isFit(x)) s += 30;
-  if (x.monthly_manwon != null && x.monthly_manwon <= 40) s += 15;
-  if (isDriveFriendly(x)) s += 20;
-  if (x.ceiling_m && x.ceiling_m >= 4) s += 15;
-  if (x.photo) s += 10;
-  if (x.area_pyeong >= 13 && x.area_pyeong <= 20) s += 10;
+  if (isFit5(x)) s += 120;
+  s += (x.fit_count || 0) * 8;
+  if (x.monthly_manwon != null && x.monthly_manwon <= 40) s += 10;
+  if (isDriveFriendly(x)) s += 15;
+  if (x.ceiling_m && x.ceiling_m >= 4) s += 10;
+  if (x.photo) s += 6;
+  if (x.area_pyeong >= 15 && x.area_pyeong <= 25) s += 8;
   return s;
 }
 
@@ -571,12 +586,13 @@ function getFiltered() {
     if (tab === 'fav' && !isFav(x.id)) return false;
     if (cat !== '전체' && x.category !== cat) return false;
     if (!matchPrice(x)) return false;
-    if (sub === 'fit' && !isFit(x)) return false;
+    if (sub === 'fit5' && !isFit5(x)) return false;
     if (sub === 'seoul' && x.region !== '서울') return false;
     if (sub === 'gyeonggi' && x.region !== '경기') return false;
     if (sub === 'drive' && !isDriveFriendly(x)) return false;
+    if (srcFilter && x.source !== srcFilter) return false;
     if (ql) {
-      const blob = [x.id, x.name, x.location, x.category, x.tier, x.vehicle_access, x.features, x.maintenance_note].join(' ').toLowerCase();
+      const blob = [x.id, x.name, x.location, x.category, x.tier, x.fit_label, x.source, x.source_detail, x.vehicle_access, x.features, x.maintenance_note].join(' ').toLowerCase();
       if (!blob.includes(ql)) return false;
     }
     return true;
@@ -605,6 +621,8 @@ function buildDetailHtml(x) {
       <div class="kv"><span class="kv-k">차량접근</span><span class="kv-v">${esc(x.vehicle_access || '-')}</span></div>
       <div class="kv"><span class="kv-k">주차 / EV</span><span class="kv-v">${esc(x.parking || '-')} / ${esc(x.freight_elevator || x.elevator || '-')}</span></div>
       ${x.features ? `<div class="kv"><span class="kv-k">특징</span><span class="kv-v">${esc(x.features)}</span></div>` : ''}
+      <div class="kv"><span class="kv-k">5조건</span><span class="kv-v">${x.fit5 ? '<b style="color:var(--green)">5조건 모두 부합</b>' : esc(x.fit_label || x.tier || '미달')} (충족 ${x.fit_count ?? '-'}/5)</span></div>
+      <div class="kv"><span class="kv-k">출처</span><span class="kv-v">${esc(x.source || '-')} · ${esc(x.source_detail || '-')}</span></div>
       <iframe class="gmap-box" src="${gmapEmbed}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
       <div class="actions">
         <a class="btn btn-primary" href="${esc(x.url)}" target="_blank" rel="noopener">매물 원문 보기</a>
@@ -622,7 +640,8 @@ function buildItemCard(x, forceOpen) {
   const mon = x.monthly_manwon != null ? x.monthly_manwon.toLocaleString() : '-';
   const maint = x.maintenance_manwon != null ? '관리 ' + x.maintenance_manwon + '만' : (x.maintenance_note || '관리비 미표기');
   const tot = x.monthly_fixed_total_manwon != null ? ' · 월 합계 ' + x.monthly_fixed_total_manwon + '만' : '';
-  const fitTag = isFit(x) ? '<span class="tag ok">조건부합</span>' : '<span class="tag rec">' + esc(x.tier) + '</span>';
+  const fitTag = isFit5(x) ? '<span class="tag ok">5조건 부합</span>' : '<span class="tag rec">' + esc((x.tier || '') + ' · ' + (x.fit_count ?? 0) + '/5') + '</span>';
+  const srcTag = '<span class="tag">' + esc(x.source || '-') + '</span>';
   const driveTag = isDriveFriendly(x) ? '<span class="tag">차량/하역 유리</span>' : '';
   const ceilTag = x.ceiling_m ? '<span class="tag">층고 ' + x.ceiling_m + 'm</span>' : '';
   const photoTag = x.photo ? '<span class="tag">사진</span>' : '';
@@ -643,7 +662,7 @@ function buildItemCard(x, forceOpen) {
         </div>
         <span class="area-pill">전용 ${x.area_pyeong}평 (${x.area_m2}㎡)</span>
       </div>
-      <div class="tags">${fitTag}${driveTag}${ceilTag}${photoTag}</div>
+      <div class="tags">${fitTag}${srcTag}${driveTag}${ceilTag}${photoTag}</div>
       ${open ? buildDetailHtml(x) : ''}
     </div>
   `;
@@ -788,6 +807,7 @@ window.resetFilters = function() {
   minRentVal = '';
   maxRentVal = '';
   sub = '';
+  srcFilter = '';
   q = '';
   document.getElementById('q').value = '';
   document.getElementById('minRent').value = '';
@@ -795,6 +815,7 @@ window.resetFilters = function() {
   document.querySelectorAll('#catChips .chip').forEach(c => c.classList.toggle('active', c.dataset.cat === '전체'));
   document.querySelectorAll('#priceChips .chip').forEach(c => c.classList.toggle('active', c.dataset.price === ''));
   document.querySelectorAll('#subChips .chip').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('#srcChips .chip').forEach(c => c.classList.toggle('active', c.dataset.src === ''));
   render();
 };
 
@@ -867,6 +888,14 @@ document.getElementById('subChips').addEventListener('click', e => {
   if (!b) return;
   sub = (sub === b.dataset.sub) ? '' : b.dataset.sub;
   document.querySelectorAll('#subChips .chip').forEach(c => c.classList.toggle('active', c.dataset.sub === sub));
+  render();
+});
+
+document.getElementById('srcChips').addEventListener('click', e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  srcFilter = b.dataset.src;
+  document.querySelectorAll('#srcChips .chip').forEach(c => c.classList.toggle('active', c === b));
   render();
 });
 
