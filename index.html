@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>해나님 작업실·창고 107선</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root {
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #F3F4F6;
+  --text: #111214;
+  --quiet: #6B7078;
+  --faint: #9AA0A8;
+  --key: #111214;
+  --on-key: #FFFFFF;
+  --green: #16794F;
+  --green-bg: rgb(22 121 79 / .1);
+  --amber: #B45309;
+  --amber-bg: rgb(180 83 9 / .1);
+  --red: #C62828;
+  --blue: #2563EB;
+  --map-bg: #EEF2F6;
+  --map-river: #BFD7ED;
+  --map-seoul: rgb(255 255 255 / .75);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #101114;
+    --card: #1B1D22;
+    --fill: rgb(255 255 255 / .07);
+    --text: #F4F5F7;
+    --quiet: #B6BAC4;
+    --faint: #7E8490;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --green: #4ADE80;
+    --green-bg: rgb(74 222 128 / .14);
+    --amber: #FBBF24;
+    --amber-bg: rgb(251 191 36 / .14);
+    --red: #F87171;
+    --blue: #60A5FA;
+    --map-bg: #161A22;
+    --map-river: #1E3A5F;
+    --map-seoul: rgb(255 255 255 / .06);
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+  padding: 16px 16px 40px;
+}
+.wrap {
+  max-width: 1040px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hero {
+  border-radius: 20px;
+  padding: 20px 22px;
+  background: linear-gradient(135deg, #111827 0%, #1F2937 55%, #0F172A 100%);
+  color: #FFFFFF;
+}
+.hero-num {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.hero-unit {
+  font-size: 15px;
+  font-weight: 500;
+  color: rgb(255 255 255 / .75);
+  margin-left: 4px;
+}
+.hero-sub {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgb(255 255 255 / .82);
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: var(--card);
+  padding: 6px;
+  border-radius: 16px;
+}
+.tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.tab.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 16px;
+}
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.search-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.input, .select {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  outline: none;
+}
+.input { flex: 1; min-width: 180px; }
+.input:focus, .select:focus { box-shadow: 0 0 0 2px var(--key); }
+.select { padding-right: 28px; flex-shrink: 0; }
+
+.filter-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--quiet);
+  margin-bottom: -4px;
+}
+.chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+  min-width: 0;
+  align-items: center;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 999px;
+  min-height: 36px;
+  padding: 0 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chip.active {
+  background: var(--key);
+  color: var(--on-key);
+  font-weight: 600;
+}
+
+.price-range-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--quiet);
+}
+.price-input {
+  width: 96px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 0 10px;
+  outline: none;
+}
+.price-input:focus { box-shadow: 0 0 0 2px var(--key); }
+.reset-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.result-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--quiet);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  .grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+.item {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+}
+.item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.item-title-wrap { min-width: 0; flex: 1; }
+.item-id {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--quiet);
+  margin-right: 6px;
+}
+.item-name { font-size: 15px; font-weight: 700; line-height: 1.35; }
+.item-loc { font-size: 13px; color: var(--quiet); margin-top: 2px; }
+.fav-btn {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--quiet);
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.fav-btn.on { color: var(--red); background: rgb(198 40 40 / .12); }
+
+.price-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.price-main { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.price-sub { font-size: 12px; color: var(--quiet); }
+.area-pill {
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--fill);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.tag {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--fill);
+  color: var(--quiet);
+}
+.tag.ok { background: var(--green-bg); color: var(--green); font-weight: 600; }
+.tag.rec { background: var(--amber-bg); color: var(--amber); font-weight: 600; }
+
+.detail {
+  margin-top: 4px;
+  background: var(--fill);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.detail img {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 2px;
+}
+.gmap-box {
+  width: 100%;
+  height: 220px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--card);
+}
+.kv { display: flex; gap: 8px; }
+.kv-k { color: var(--quiet); width: 68px; flex-shrink: 0; }
+.kv-v { flex: 1; min-width: 0; }
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+.btn {
+  flex: 1;
+  min-width: 110px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn-primary { background: var(--key); color: var(--on-key); }
+.btn-sub { background: var(--card); color: var(--text); }
+
+.map-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.map-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.map-legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--quiet);
+}
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.map-canvas-box {
+  position: relative;
+  width: 100%;
+  height: 460px;
+  border-radius: 16px;
+  background: var(--map-bg);
+  overflow: hidden;
+  z-index: 1;
+}
+@media (min-width: 720px) {
+  .map-canvas-box { height: 540px; }
+}
+#leafletMap { width: 100%; height: 100%; }
+.map-svg { width: 100%; height: 100%; display: block; }
+.pin-group { cursor: pointer; }
+.pin-label { font-size: 10px; font-weight: 700; fill: var(--text); pointer-events: none; }
+.empty { text-align: center; padding: 40px 16px; color: var(--quiet); font-size: 14px; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="hero-num">107<span class="hero-unit">건 실제 매물</span></div>
+    <div class="hero-sub">서울·경기 작업실·창고 후보 · 금액대별 필터 · 매물별 원문 링크 &amp; 전체 지도</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="list">매물 목록</button>
+    <button class="tab" data-tab="map">전체 지도</button>
+    <button class="tab" data-tab="fav">찜한 매물 (<span id="favTabCnt">0</span>)</button>
+  </div>
+
+  <div class="card controls">
+    <div class="search-row">
+      <input id="q" class="input" type="search" placeholder="지역·건물명·특징 검색 (예: 향동, 평택, 드라이브인, 금천)">
+      <select id="sort" class="select">
+        <option value="rec">추천순</option>
+        <option value="rent_asc">월세 낮은순</option>
+        <option value="total_asc">월 고정비 낮은순</option>
+        <option value="area_desc">평수 넓은순</option>
+      </select>
+    </div>
+
+    <div class="filter-label">유형</div>
+    <div class="chips" id="catChips">
+      <button class="chip active" data-cat="전체">전체 107</button>
+      <button class="chip" data-cat="지식산업센터">지산 29</button>
+      <button class="chip" data-cat="사무실">사무실 42</button>
+      <button class="chip" data-cat="창고">일반창고 21</button>
+      <button class="chip" data-cat="창고대여서비스">창고대여 15</button>
+    </div>
+
+    <div class="filter-label">월세 금액대</div>
+    <div class="chips" id="priceChips">
+      <button class="chip active" data-price="">금액 전체</button>
+      <button class="chip" data-price="le30">30만 이하 (21)</button>
+      <button class="chip" data-price="31_40">31~40만 (45)</button>
+      <button class="chip" data-price="41_50">41~50만 (29)</button>
+      <button class="chip" data-price="51_70">51~70만 (9)</button>
+      <button class="chip" data-price="gt70">71만+ (2)</button>
+    </div>
+    <div class="price-range-row">
+      <span>직접 범위:</span>
+      <input id="minRent" class="price-input" type="number" min="0" step="5" placeholder="최소 (만)">
+      <span>~</span>
+      <input id="maxRent" class="price-input" type="number" min="0" step="5" placeholder="최대 (만)">
+      <span>만원</span>
+      <button class="reset-btn" type="button" onclick="resetFilters()">필터 초기화</button>
+    </div>
+
+    <div class="filter-label">조건</div>
+    <div class="chips" id="subChips">
+      <button class="chip" data-sub="fit">조건부합(≤40만·10~21평)</button>
+      <button class="chip" data-sub="seoul">서울만</button>
+      <button class="chip" data-sub="gyeonggi">경기만</button>
+      <button class="chip" data-sub="drive">드라이브인·1층·화물EV</button>
+    </div>
+  </div>
+
+  <div class="result-bar">
+    <span id="countLabel">107개 표시 중</span>
+    <span id="favLabel">찜 0개</span>
+  </div>
+
+  <div id="listView">
+    <div class="grid" id="list"></div>
+  </div>
+
+  <div id="mapView" class="map-wrap hidden">
+    <div class="card" style="padding:12px 14px; display:flex; flex-direction:column; gap:10px;">
+      <div class="map-toolbar">
+        <div class="chips" style="padding:0;">
+          <button class="chip active" id="zoomAllBtn" onclick="setZoom('all')">서울·경기 전체</button>
+          <button class="chip" id="zoomSeoulBtn" onclick="setZoom('seoul')">서울·근교 확대</button>
+        </div>
+        <div class="map-legend">
+          <span><span class="dot" style="background:#16794F"></span>조건부합</span>
+          <span><span class="dot" style="background:#D97706"></span>추천·참고</span>
+          <span><span class="dot" style="background:#2563EB"></span>지산/창고</span>
+          <span><span class="dot" style="background:#DC2626"></span>후암동(집)</span>
+        </div>
+      </div>
+      <div class="map-canvas-box">
+        <div id="leafletMap"></div>
+        <svg id="mapSvg" class="map-svg hidden" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <div style="font-size:12px; color:var(--quiet);">
+        핀을 누르면 아래에 매물 상세·사진·원문 링크·지도가 바로 열려요. (현재 필터 기준 <b id="mapPinCnt">107</b>개 표시)
+      </div>
+    </div>
+    <div id="mapDetail"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="data.js"></script>
+<script>
+const ITEMS = window.LISTINGS || [];
+let tab = 'list';
+let cat = '전체';
+let pricePreset = '';
+let minRentVal = '';
+let maxRentVal = '';
+let sub = '';
+let q = '';
+let sort = 'rec';
+let openId = null;
+let selectedMapId = 'A13';
+let mapZoom = 'all';
+
+let lMap = null;
+let lLayer = null;
+
+function isFav(id) { return localStorage.getItem('fav_' + id) === '1'; }
+function toggleFav(id, e) {
+  if (e) e.stopPropagation();
+  if (isFav(id)) localStorage.removeItem('fav_' + id);
+  else localStorage.setItem('fav_' + id, '1');
+  render();
+}
+
+function isDriveFriendly(x) {
+  const txt = [x.vehicle_access, x.freight_elevator, x.floor, x.features].filter(Boolean).join(' ');
+  return /드라이브인|도어투도어|DTD|화물|1층|지하1층|지입|트럭|차량/.test(txt);
+}
+
+function isFit(x) {
+  return x.monthly_manwon != null && x.monthly_manwon <= 40 && x.area_pyeong >= 10 && x.area_pyeong <= 21 && x.category !== '창고대여서비스';
+}
+
+function scoreRec(x) {
+  let s = 0;
+  if (isFit(x)) s += 30;
+  if (x.monthly_manwon != null && x.monthly_manwon <= 40) s += 15;
+  if (isDriveFriendly(x)) s += 20;
+  if (x.ceiling_m && x.ceiling_m >= 4) s += 15;
+  if (x.photo) s += 10;
+  if (x.area_pyeong >= 13 && x.area_pyeong <= 20) s += 10;
+  return s;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function matchPrice(x) {
+  const m = x.monthly_manwon;
+  if (minRentVal !== '' || maxRentVal !== '') {
+    if (m == null) return false;
+    if (minRentVal !== '' && m < Number(minRentVal)) return false;
+    if (maxRentVal !== '' && m > Number(maxRentVal)) return false;
+    return true;
+  }
+  if (!pricePreset) return true;
+  if (m == null) return false;
+  if (pricePreset === 'le30') return m <= 30;
+  if (pricePreset === '31_40') return m >= 31 && m <= 40;
+  if (pricePreset === '41_50') return m >= 41 && m <= 50;
+  if (pricePreset === '51_70') return m >= 51 && m <= 70;
+  if (pricePreset === 'gt70') return m >= 71;
+  return true;
+}
+
+function getFiltered() {
+  const ql = q.trim().toLowerCase();
+  let rows = ITEMS.filter(x => {
+    if (tab === 'fav' && !isFav(x.id)) return false;
+    if (cat !== '전체' && x.category !== cat) return false;
+    if (!matchPrice(x)) return false;
+    if (sub === 'fit' && !isFit(x)) return false;
+    if (sub === 'seoul' && x.region !== '서울') return false;
+    if (sub === 'gyeonggi' && x.region !== '경기') return false;
+    if (sub === 'drive' && !isDriveFriendly(x)) return false;
+    if (ql) {
+      const blob = [x.id, x.name, x.location, x.category, x.tier, x.vehicle_access, x.features, x.maintenance_note].join(' ').toLowerCase();
+      if (!blob.includes(ql)) return false;
+    }
+    return true;
+  });
+  rows.sort((a, b) => {
+    if (sort === 'rent_asc') return (a.monthly_manwon ?? 9999) - (b.monthly_manwon ?? 9999);
+    if (sort === 'total_asc') return (a.monthly_fixed_total_manwon ?? a.monthly_manwon ?? 9999) - (b.monthly_fixed_total_manwon ?? b.monthly_manwon ?? 9999);
+    if (sort === 'area_desc') return (b.area_pyeong ?? 0) - (a.area_pyeong ?? 0);
+    return scoreRec(b) - scoreRec(a);
+  });
+  return rows;
+}
+
+function buildDetailHtml(x) {
+  const lat = Number(x.lat || 37.5490);
+  const lng = Number(x.lng || 126.9808);
+  const gmapEmbed = `https://maps.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}&z=15&output=embed`;
+  const gmapExt = `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lng.toFixed(6)}`;
+  const nmapExt = `https://map.naver.com/p/search/${encodeURIComponent(x.location || x.name)}`;
+  return `
+    <div class="detail" onclick="event.stopPropagation()">
+      ${x.photo ? `<img src="${esc(x.photo)}" alt="${esc(x.name)}">` : ''}
+      <div class="kv"><span class="kv-k">후암동거리</span><span class="kv-v">${esc(x.distance_from_huamdong || '-')}</span></div>
+      <div class="kv"><span class="kv-k">층 / 층고</span><span class="kv-v">${esc(x.floor || '-')} / ${x.ceiling_m ? x.ceiling_m + 'm' : '미표기'}</span></div>
+      ${x.door ? `<div class="kv"><span class="kv-k">문폭</span><span class="kv-v">${esc(x.door)}</span></div>` : ''}
+      <div class="kv"><span class="kv-k">차량접근</span><span class="kv-v">${esc(x.vehicle_access || '-')}</span></div>
+      <div class="kv"><span class="kv-k">주차 / EV</span><span class="kv-v">${esc(x.parking || '-')} / ${esc(x.freight_elevator || x.elevator || '-')}</span></div>
+      ${x.features ? `<div class="kv"><span class="kv-k">특징</span><span class="kv-v">${esc(x.features)}</span></div>` : ''}
+      <iframe class="gmap-box" src="${gmapEmbed}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <div class="actions">
+        <a class="btn btn-primary" href="${esc(x.url)}" target="_blank" rel="noopener">매물 원문 보기</a>
+        <a class="btn btn-sub" href="${esc(gmapExt)}" target="_blank" rel="noopener">구글 지도</a>
+        <a class="btn btn-sub" href="${esc(nmapExt)}" target="_blank" rel="noopener">네이버 지도</a>
+      </div>
+    </div>
+  `;
+}
+
+function buildItemCard(x, forceOpen) {
+  const fav = isFav(x.id);
+  const open = forceOpen || openId === x.id;
+  const dep = x.deposit_manwon != null ? x.deposit_manwon.toLocaleString() : '0';
+  const mon = x.monthly_manwon != null ? x.monthly_manwon.toLocaleString() : '-';
+  const maint = x.maintenance_manwon != null ? '관리 ' + x.maintenance_manwon + '만' : (x.maintenance_note || '관리비 미표기');
+  const tot = x.monthly_fixed_total_manwon != null ? ' · 월 합계 ' + x.monthly_fixed_total_manwon + '만' : '';
+  const fitTag = isFit(x) ? '<span class="tag ok">조건부합</span>' : '<span class="tag rec">' + esc(x.tier) + '</span>';
+  const driveTag = isDriveFriendly(x) ? '<span class="tag">차량/하역 유리</span>' : '';
+  const ceilTag = x.ceiling_m ? '<span class="tag">층고 ' + x.ceiling_m + 'm</span>' : '';
+  const photoTag = x.photo ? '<span class="tag">사진</span>' : '';
+
+  return `
+    <div class="item" onclick="${forceOpen ? '' : `toggleOpen('${esc(x.id)}')`}">
+      <div class="item-head">
+        <div class="item-title-wrap">
+          <div><span class="item-id">${esc(x.id)}</span><span class="item-name">${esc(x.name)}</span></div>
+          <div class="item-loc">${esc(x.location)} · ${esc(x.category)}</div>
+        </div>
+        <button class="fav-btn ${fav ? 'on' : ''}" onclick="toggleFav('${esc(x.id)}', event)" aria-label="찜하기">${fav ? '♥' : '♡'}</button>
+      </div>
+      <div class="price-row">
+        <div>
+          <span class="price-main">${dep}/${mon}만</span>
+          <span class="price-sub">${esc(maint)}${esc(tot)}</span>
+        </div>
+        <span class="area-pill">전용 ${x.area_pyeong}평 (${x.area_m2}㎡)</span>
+      </div>
+      <div class="tags">${fitTag}${driveTag}${ceilTag}${photoTag}</div>
+      ${open ? buildDetailHtml(x) : ''}
+    </div>
+  `;
+}
+
+function pinColor(item) {
+  if (isFit(item)) return '#16794F';
+  if (item.category === '지식산업센터' || item.category === '창고') return '#2563EB';
+  return '#D97706';
+}
+
+function renderLeafletMap(rows) {
+  const mapEl = document.getElementById('leafletMap');
+  const svgEl = document.getElementById('mapSvg');
+  if (!window.L) {
+    mapEl.classList.add('hidden');
+    svgEl.classList.remove('hidden');
+    renderSvgFallback(rows);
+    return;
+  }
+  mapEl.classList.remove('hidden');
+  svgEl.classList.add('hidden');
+
+  if (!lMap) {
+    lMap = L.map('leafletMap', { zoomControl: true }).setView([37.45, 127.02], 10);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(lMap);
+    lLayer = L.layerGroup().addTo(lMap);
+  }
+  setTimeout(() => lMap.invalidateSize(), 50);
+
+  lLayer.clearLayers();
+  const coordBuckets = {};
+  rows.forEach(item => {
+    if (!item.lat || !item.lng) return;
+    const key = item.lat.toFixed(4) + ',' + item.lng.toFixed(4);
+    (coordBuckets[key] = coordBuckets[key] || []).push(item);
+  });
+
+  Object.values(coordBuckets).forEach(group => {
+    group.forEach((item, idx) => {
+      const angle = idx * 2.39996;
+      const offset = idx === 0 ? 0 : Math.min(0.012, 0.002 + idx * 0.0012);
+      const lat = item.lat + Math.sin(angle) * offset;
+      const lng = item.lng + Math.cos(angle) * offset;
+      const selected = item.id === selectedMapId;
+      const marker = L.circleMarker([lat, lng], {
+        radius: selected ? 10 : 6.5,
+        fillColor: pinColor(item),
+        color: '#FFFFFF',
+        weight: selected ? 3 : 1.5,
+        fillOpacity: 0.95
+      });
+      marker.bindTooltip(`${item.id} · ${item.monthly_manwon ?? '-'}만 (${item.area_pyeong}평)`, { direction: 'top' });
+      marker.on('click', () => selectMapItem(item.id));
+      marker.addTo(lLayer);
+    });
+  });
+
+  L.circleMarker([37.5490, 126.9808], {
+    radius: 8,
+    fillColor: '#DC2626',
+    color: '#FFFFFF',
+    weight: 2,
+    fillOpacity: 1
+  }).bindTooltip('후암동 (집)', { permanent: true, direction: 'bottom' }).addTo(lLayer);
+}
+
+function renderSvgFallback(rows) {
+  const svg = document.getElementById('mapSvg');
+  const bounds = mapZoom === 'seoul'
+    ? { minLat: 37.38, maxLat: 37.72, minLng: 126.70, maxLng: 127.22 }
+    : { minLat: 36.85, maxLat: 37.98, minLng: 126.55, maxLng: 127.60 };
+  function proj(lat, lng) {
+    const x = ((lng - bounds.minLng) / (bounds.maxLng - bounds.minLng)) * 740 + 30;
+    const y = (1 - (lat - bounds.minLat) / (bounds.maxLat - bounds.minLat)) * 440 + 30;
+    return [x, y];
+  }
+  let html = '';
+  const coordBuckets = {};
+  rows.forEach(item => {
+    if (!item.lat || !item.lng) return;
+    const key = item.lat.toFixed(3) + ',' + item.lng.toFixed(3);
+    (coordBuckets[key] = coordBuckets[key] || []).push(item);
+  });
+  Object.values(coordBuckets).forEach(group => {
+    group.forEach((item, idx) => {
+      const [bx, by] = proj(item.lat, item.lng);
+      const angle = idx * 2.39996;
+      const rad = idx === 0 ? 0 : Math.min(26, 7 + idx * 3.2);
+      const px = bx + Math.cos(angle) * rad;
+      const py = by + Math.sin(angle) * rad;
+      const selected = item.id === selectedMapId;
+      html += `<g class="pin-group" onclick="selectMapItem('${esc(item.id)}')">
+        <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${selected ? 11 : 6.5}" fill="${pinColor(item)}" stroke="#FFFFFF" stroke-width="${selected ? 3 : 1.5}" />
+      </g>`;
+    });
+  });
+  const [hx, hy] = proj(37.5490, 126.9808);
+  html += `<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="8" fill="#DC2626" stroke="#FFFFFF" stroke-width="2"/>`;
+  svg.innerHTML = html;
+}
+
+function renderMap(rows) {
+  document.getElementById('mapPinCnt').textContent = rows.length;
+  renderLeafletMap(rows);
+  const picked = rows.find(x => x.id === selectedMapId) || rows[0];
+  if (picked) {
+    selectedMapId = picked.id;
+    document.getElementById('mapDetail').innerHTML = buildItemCard(picked, true);
+  } else {
+    document.getElementById('mapDetail').innerHTML = '<div class="empty">현재 필터에 해당하는 매물이 없어요.</div>';
+  }
+}
+
+window.selectMapItem = function(id) {
+  selectedMapId = id;
+  render();
+};
+
+window.setZoom = function(z) {
+  mapZoom = z;
+  document.getElementById('zoomAllBtn').classList.toggle('active', z === 'all');
+  document.getElementById('zoomSeoulBtn').classList.toggle('active', z === 'seoul');
+  if (lMap) {
+    if (z === 'seoul') lMap.setView([37.55, 126.98], 11);
+    else lMap.setView([37.42, 127.05], 9);
+  }
+  render();
+};
+
+window.toggleOpen = function(id) {
+  openId = (openId === id) ? null : id;
+  render();
+};
+
+window.resetFilters = function() {
+  cat = '전체';
+  pricePreset = '';
+  minRentVal = '';
+  maxRentVal = '';
+  sub = '';
+  q = '';
+  document.getElementById('q').value = '';
+  document.getElementById('minRent').value = '';
+  document.getElementById('maxRent').value = '';
+  document.querySelectorAll('#catChips .chip').forEach(c => c.classList.toggle('active', c.dataset.cat === '전체'));
+  document.querySelectorAll('#priceChips .chip').forEach(c => c.classList.toggle('active', c.dataset.price === ''));
+  document.querySelectorAll('#subChips .chip').forEach(c => c.classList.remove('active'));
+  render();
+};
+
+function render() {
+  const rows = getFiltered();
+  const favCount = ITEMS.filter(x => isFav(x.id)).length;
+  document.getElementById('countLabel').textContent = rows.length + '개 표시 중';
+  document.getElementById('favLabel').textContent = '찜 ' + favCount + '개';
+  document.getElementById('favTabCnt').textContent = favCount;
+
+  const isMap = tab === 'map';
+  document.getElementById('listView').classList.toggle('hidden', isMap);
+  document.getElementById('mapView').classList.toggle('hidden', !isMap);
+
+  if (isMap) {
+    renderMap(rows);
+  } else {
+    const list = document.getElementById('list');
+    if (!rows.length) {
+      list.innerHTML = '<div class="empty">' + (tab === 'fav' ? '아직 찜한 매물이 없어요. ♡를 눌러 찜해 보세요!' : '조건에 맞는 매물이 없어요. 필터를 조정해 보세요.') + '</div>';
+      return;
+    }
+    list.innerHTML = rows.map(x => buildItemCard(x, false)).join('');
+  }
+}
+
+document.querySelectorAll('.tab').forEach(b => {
+  b.addEventListener('click', () => {
+    tab = b.dataset.tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === b));
+    render();
+  });
+});
+
+document.getElementById('catChips').addEventListener('click', e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  cat = b.dataset.cat;
+  document.querySelectorAll('#catChips .chip').forEach(c => c.classList.toggle('active', c === b));
+  render();
+});
+
+document.getElementById('priceChips').addEventListener('click', e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  pricePreset = b.dataset.price;
+  minRentVal = '';
+  maxRentVal = '';
+  document.getElementById('minRent').value = '';
+  document.getElementById('maxRent').value = '';
+  document.querySelectorAll('#priceChips .chip').forEach(c => c.classList.toggle('active', c === b));
+  render();
+});
+
+document.getElementById('minRent').addEventListener('input', e => {
+  minRentVal = e.target.value.trim();
+  pricePreset = '';
+  document.querySelectorAll('#priceChips .chip').forEach(c => c.classList.remove('active'));
+  render();
+});
+document.getElementById('maxRent').addEventListener('input', e => {
+  maxRentVal = e.target.value.trim();
+  pricePreset = '';
+  document.querySelectorAll('#priceChips .chip').forEach(c => c.classList.remove('active'));
+  render();
+});
+
+document.getElementById('subChips').addEventListener('click', e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  sub = (sub === b.dataset.sub) ? '' : b.dataset.sub;
+  document.querySelectorAll('#subChips .chip').forEach(c => c.classList.toggle('active', c.dataset.sub === sub));
+  render();
+});
+
+document.getElementById('q').addEventListener('input', e => { q = e.target.value; render(); });
+document.getElementById('sort').addEventListener('change', e => { sort = e.target.value; render(); });
+
+render();
+</script>
+</body>
+</html>
